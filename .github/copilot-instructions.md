@@ -78,6 +78,10 @@ These are real regressions that were shipped and then fixed. Do not reintroduce 
    not rely on the shell. Keep documented examples on one line, because line
    continuation differs between bash, PowerShell and Command Prompt. CI runs
    the CLI tests on all three systems.
+8. **People install the command from a tarball, not from Git.** `npm install -g
+   github:…` cannot build a package during a global install, so the deploy
+   workflow packs `dist-cli/` (a standalone package emitted by
+   `vite.cli.config.ts`) and serves it beside the site.
 
 ## Style
 

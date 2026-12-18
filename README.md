@@ -94,12 +94,14 @@ A companion command builds a PDF from image files without opening the browser. I
 same PDF builder as the app and, like the app, never sends a file anywhere. It runs on
 macOS, Windows and Linux.
 
-**Install.** You need [Node.js](https://nodejs.org/) 22 or newer and
-[Git](https://git-scm.com/). Then, in Terminal, PowerShell or Command Prompt:
+**Install.** You need [Node.js](https://nodejs.org/) 22 or newer. Then, in Terminal,
+PowerShell or Command Prompt:
 
 ```
-npm install -g github:Yoyokrazy/pixelpress
+npm install -g https://yoyokrazy.github.io/pixelpress/pixelpress.tgz
 ```
+
+Run the same line again to update, or `npm uninstall -g pixelpress` to remove it.
 
 **Use.** Name the images, then say where the PDF goes with `-o`:
 
@@ -143,7 +145,8 @@ go into the PDF as images, so their text cannot be selected.
 
 **From a clone.** `npm install` builds the command into `dist-cli/`; `npm link` then puts
 `pixelpress` on your PATH, or run `node dist-cli/pixelpress.js`. After changing `src/cli/`,
-rebuild with `npm run build:cli`.
+rebuild with `npm run build:cli`. `dist-cli/` is a small package of its own, listing only
+what the command needs; the site deploy packs it and publishes it at the URL above.
 
 ---
 
