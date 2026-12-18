@@ -103,3 +103,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Build command line
+        run: npm run build:cli

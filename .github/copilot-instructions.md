@@ -16,6 +16,7 @@ browser**. There is no server and no upload step. Keep it that way.
 | ---- | ------- |
 | `src/lib/` | Pure conversion logic, no React. This is where the real work happens. |
 | `src/components/` | React views and UI primitives. |
+| `src/cli/` | Node command line (`pixelpress pdf`). Reuses `src/lib/`; built by `npm run build:cli`. |
 | `src/hooks/` | Theme, toasts, persisted settings. |
 | `src/test/` | Vitest suites. |
 | `.github/scripts/triage.mjs` | Issue triage rules, unit tested. |
@@ -32,6 +33,7 @@ npm run lint           # oxlint
 npm run test           # vitest run
 npm run test:coverage  # vitest run --coverage (enforces thresholds)
 npm run build          # tsc -b && vite build
+npm run build:cli      # command line, into dist-cli/
 ```
 
 Always run `npm run typecheck && npm run test` before opening a pull request.
@@ -65,6 +67,11 @@ These are real regressions that were shipped and then fixed. Do not reintroduce 
    `/Creator` instead.
 5. **Open a PDF once, not once per page.** `renderPdfThumbnails` reuses a single
    document and worker; opening per page is dramatically slower on large files.
+
+6. **The command line has no canvas.** `src/cli/` runs in Node, so it can only
+   use the builder's lossless passthrough: it hands over PNG or JPEG bytes and
+   rejects anything that would need a decode (other formats, EXIF rotation).
+   SVGs are rendered to PNG with resvg before they reach the builder.
 
 ## Style
 

@@ -80,12 +80,36 @@ Then open the URL Vite prints (usually <http://localhost:5173>).
 | -------------------- | ----------------------------------------- |
 | `npm run dev`        | Start the dev server with hot reload      |
 | `npm run build`      | Typecheck and produce a production bundle |
+| `npm run build:cli`  | Build the command line into `dist-cli/`   |
 | `npm run preview`    | Serve the production bundle locally       |
 | `npm run test`       | Run the unit test suite once              |
 | `npm run test:watch` | Run tests in watch mode                   |
 | `npm run test:coverage` | Run tests with coverage and enforce thresholds |
 | `npm run typecheck`  | Typecheck without emitting                |
 | `npm run lint`       | Lint the source                           |
+
+### Command line
+
+A small companion CLI builds a PDF from image files without opening the browser. It reuses
+the same PDF builder as the app and, like the app, never sends a file anywhere.
+
+```bash
+npm run build:cli
+npm link            # optional: puts `pixelpress` on your PATH
+
+pixelpress pdf main-level.svg lower-level.svg -o plan.pdf \
+  --page-size letter --orientation landscape --margin 8
+```
+
+Without `npm link`, run it as `node dist-cli/pixelpress.js`. Images go in one per page, in
+the order given; `pixelpress --help` lists the options (page size, orientation, margin, fit,
+background, images per page and document metadata).
+
+It takes **PNG, JPEG and SVG**. Node has no canvas, so the formats and steps the app
+handles through one are not available here: WebP, GIF, BMP, AVIF and TIFF input, rotation,
+compression, and JPEGs that rely on EXIF rotation. SVGs are rendered with
+[resvg](https://github.com/yisibl/resvg-js) at three pixels per SVG unit by default
+(`--svg-scale`), using the fonts installed on the machine.
 
 ---
 
@@ -114,6 +138,7 @@ src/
     pageSizes.ts     Page presets and orientation maths
     layout.ts        Fitting, rotation and N-up grid maths
     format.ts        Byte, filename and colour helpers
+  cli/          Command line: argument parsing, input loading, entry point
   components/   React views and UI primitives
   hooks/        Theme, toasts and persisted settings
   test/         Vitest suites
