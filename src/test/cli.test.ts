@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CliUsageError, parseCliArgs } from '../cli/args';
+import { expandInputs } from '../cli/expand';
 import { loadImageItem } from '../cli/inputs';
 import { runCli } from '../cli/run';
 
@@ -13,6 +14,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><r
 let dir: string;
 let first: string;
 let second: string;
+let pages: string;
 
 beforeAll(async () => {
 	dir = await mkdtemp(join(tmpdir(), 'pixelpress-cli-'));
@@ -20,6 +22,12 @@ beforeAll(async () => {
 	second = join(dir, 'second.svg');
 	await writeFile(first, SVG);
 	await writeFile(second, SVG.replace('#336699', '#993366'));
+
+	pages = join(dir, 'pages');
+	await mkdir(join(pages, 'nested'), { recursive: true });
+	for (const name of ['page-10.svg', 'page-2.svg', 'page-1.SVG', 'notes.txt', join('nested', 'page-3.svg')]) {
+		await writeFile(join(pages, name), SVG);
+	}
 });
 
 afterAll(async () => {
@@ -75,6 +83,32 @@ describe('parseCliArgs', () => {
 	});
 });
 
+describe('expandInputs', () => {
+	const names = (paths: string[]) => paths.map((path) => basename(path));
+
+	it('takes the supported images in a folder, in the order a person would read them', async () => {
+		expect(names(await expandInputs([pages]))).toEqual(['page-1.SVG', 'page-2.svg', 'page-10.svg']);
+	});
+
+	it('expands a wildcard itself, since Windows shells do not', async () => {
+		expect(names(await expandInputs([join(pages, 'page-*')]))).toEqual(['page-1.SVG', 'page-2.svg', 'page-10.svg']);
+		expect(names(await expandInputs([join(pages, '**', '*.svg')]))).toContain('page-3.svg');
+	});
+
+	it('keeps the order the inputs were given in', async () => {
+		expect(names(await expandInputs([second, join(pages, 'page-1*'), first]))).toEqual([
+			'second.svg', 'page-1.SVG', 'page-10.svg', 'first.svg',
+		]);
+	});
+
+	it('says so when a pattern or folder has nothing to offer', async () => {
+		await expect(expandInputs([join(pages, '*.png')])).rejects.toThrow(/No files match/);
+		const empty = join(dir, 'empty');
+		await mkdir(empty);
+		await expect(expandInputs([empty])).rejects.toThrow(/no PNG, JPEG or SVG files/);
+	});
+});
+
 describe('loadImageItem', () => {
 	it('renders an SVG at the requested scale but keeps its own size for layout', async () => {
 		const item = await loadImageItem(first, 3);
@@ -108,6 +142,15 @@ describe('runCli', () => {
 		expect(await runCli(['pdf', first, '-o', out, '--page-size', 'letter', '--orientation', 'landscape'], capture().output)).toBe(0);
 		const pdf = await PDFDocument.load(await readFile(out));
 		expect(pdf.getPage(0).getSize()).toEqual({ width: 792, height: 612 });
+	});
+
+	it('creates the output folder and adds .pdf to a bare name', async () => {
+		const out = join(dir, 'made', 'here', 'plan');
+		const { info, output } = capture();
+		expect(await runCli(['pdf', pages, '-o', out], output)).toBe(0);
+		expect(info.join('\n')).toContain('3 pages');
+		const pdf = await PDFDocument.load(await readFile(`${out}.pdf`));
+		expect(pdf.getPageCount()).toBe(3);
 	});
 
 	it('fails without writing a file for an unsupported format or a usage error', async () => {

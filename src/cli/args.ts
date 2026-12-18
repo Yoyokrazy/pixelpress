@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { basename } from 'node:path';
+import { basename, extname } from 'node:path';
 import { DEFAULT_PDF_OPTIONS } from '../lib/imagesToPdf';
 import { CUSTOM_PAGE_SIZE, PAGE_SIZES } from '../lib/pageSizes';
 import type { FitMode, Orientation, PdfBuildOptions } from '../lib/types';
@@ -29,10 +29,16 @@ const MAX_SVG_SCALE = 8;
 export const HELP_TEXT = `PixelPress command line
 
 Usage:
-  pixelpress pdf <image...> -o <file.pdf> [options]
+  pixelpress pdf <image, folder or pattern...> -o <file.pdf> [options]
 
 Combines PNG, JPEG and SVG files into one PDF, one image per page, in the
-order given. Everything runs on this machine.
+order given. A folder adds the images inside it and a pattern such as *.png
+adds every match, both sorted by name. Everything runs on this machine.
+
+Examples:
+  pixelpress pdf front.png back.png -o card.pdf
+  pixelpress pdf scans -o scans.pdf --page-size a4 --margin 10
+  pixelpress pdf "drawings/*.svg" -o drawings.pdf --page-size letter --orientation landscape
 
 Options:
   -o, --output <file>       PDF to write (required)
@@ -40,7 +46,7 @@ Options:
       --orientation <mode>  ${ORIENTATIONS.join(', ')}  (default: auto)
       --margin <mm>         Margin around each page (default: 0)
       --fit <mode>          ${FIT_MODES.join(', ')}  (default: contain)
-      --background <hex>    Page colour (default: #ffffff)
+      --background <hex>    Page colour as a hex code without the #, e.g. f5f5f5  (default: ffffff)
       --per-page <n>        Images per page: ${PER_PAGE.join(', ')}  (default: 1)
       --svg-scale <n>       Pixels rendered per SVG unit (default: ${DEFAULT_SVG_SCALE})
       --title <text>        Document title
@@ -99,7 +105,8 @@ export function parseCliArgs(argv: readonly string[]): CliCommand {
 	return {
 		kind: 'pdf',
 		inputs,
-		output: values.output,
+		// A name typed without an extension still opens as a PDF.
+		output: extname(values.output) === '' ? `${values.output}.pdf` : values.output,
 		svgScale: numberOption('--svg-scale', values['svg-scale'], DEFAULT_SVG_SCALE, (n) => n > 0 && n <= MAX_SVG_SCALE, `greater than 0 and at most ${MAX_SVG_SCALE}`),
 		options: {
 			...DEFAULT_PDF_OPTIONS,
@@ -162,7 +169,7 @@ function hexColor(value: string | undefined, fallback: string): string {
 		return fallback;
 	}
 	if (!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) {
-		throw new CliUsageError(`--background must be a hex colour such as #ffffff. Got "${value}".`);
+		throw new CliUsageError(`--background must be a hex colour such as ffffff. Got "${value}".`);
 	}
 	return value.startsWith('#') ? value : `#${value}`;
 }

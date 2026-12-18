@@ -1,9 +1,11 @@
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { version } from '../../package.json';
 import { formatBytes } from '../lib/format';
 import { buildPdfFromImages } from '../lib/imagesToPdf';
 import type { ImageItem } from '../lib/types';
 import { CliUsageError, HELP_TEXT, parseCliArgs } from './args';
+import { expandInputs } from './expand';
 import { loadImageItem } from './inputs';
 
 export interface CliOutput {
@@ -25,11 +27,16 @@ export async function runCli(argv: readonly string[], output: CliOutput): Promis
 		}
 
 		const items: ImageItem[] = [];
-		for (const input of command.inputs) {
+		for (const input of await expandInputs(command.inputs)) {
 			items.push(await loadImageItem(input, command.svgScale));
 		}
 		const result = await buildPdfFromImages(items, command.options);
-		await writeFile(command.output, new Uint8Array(await result.blob.arrayBuffer()));
+		try {
+			await mkdir(dirname(command.output), { recursive: true });
+			await writeFile(command.output, new Uint8Array(await result.blob.arrayBuffer()));
+		} catch (error) {
+			throw new Error(`Could not write "${command.output}": ${error instanceof Error ? error.message : String(error)}`);
+		}
 		const pages = result.pageCount === 1 ? '1 page' : `${result.pageCount} pages`;
 		output.info(`Wrote ${command.output} · ${pages} · ${formatBytes(result.byteLength)}`);
 		return 0;

@@ -90,26 +90,60 @@ Then open the URL Vite prints (usually <http://localhost:5173>).
 
 ### Command line
 
-A small companion CLI builds a PDF from image files without opening the browser. It reuses
-the same PDF builder as the app and, like the app, never sends a file anywhere.
+A companion command builds a PDF from image files without opening the browser. It uses the
+same PDF builder as the app and, like the app, never sends a file anywhere. It runs on
+macOS, Windows and Linux.
 
-```bash
-npm run build:cli
-npm link            # optional: puts `pixelpress` on your PATH
+**Install.** You need [Node.js](https://nodejs.org/) 22 or newer and
+[Git](https://git-scm.com/). Then, in Terminal, PowerShell or Command Prompt:
 
-pixelpress pdf main-level.svg lower-level.svg -o plan.pdf \
-  --page-size letter --orientation landscape --margin 8
+```
+npm install -g github:Yoyokrazy/pixelpress
 ```
 
-Without `npm link`, run it as `node dist-cli/pixelpress.js`. Images go in one per page, in
-the order given; `pixelpress --help` lists the options (page size, orientation, margin, fit,
-background, images per page and document metadata).
+**Use.** Name the images, then say where the PDF goes with `-o`:
 
-It takes **PNG, JPEG and SVG**. Node has no canvas, so the formats and steps the app
-handles through one are not available here: WebP, GIF, BMP, AVIF and TIFF input, rotation,
-compression, and JPEGs that rely on EXIF rotation. SVGs are rendered with
-[resvg](https://github.com/yisibl/resvg-js) at three pixels per SVG unit by default
-(`--svg-scale`), using the fonts installed on the machine.
+```
+pixelpress pdf front.png back.png -o card.pdf
+pixelpress pdf scans -o scans.pdf --page-size a4 --margin 10
+pixelpress pdf "drawings/*.svg" -o drawings.pdf --page-size letter --orientation landscape
+```
+
+```
+Wrote card.pdf · 2 pages · 412.6 KB
+```
+
+- Each image becomes one page, in the order you list them.
+- A **folder** adds the PNG, JPEG and SVG files inside it, and a **pattern** such as
+  `*.png` adds every match. Both are sorted by name, with `page-2` before `page-10`. The
+  tool expands patterns itself, so they work the same in PowerShell and Command Prompt.
+- Without `--page-size`, each page is exactly the size of its image.
+- The output folder is created if it does not exist, and an existing PDF of the same name
+  is replaced.
+
+| Option | What it does | Default |
+| ------ | ------------ | ------- |
+| `-o`, `--output <file>` | PDF to write (required) | |
+| `--page-size <id>` | `auto`, `a4`, `a3`, `a5`, `letter`, `legal`, `tabloid`, `photo4x6`, `photo5x7`, `square` | `auto` |
+| `--orientation <mode>` | `auto`, `portrait`, `landscape` | `auto` |
+| `--margin <mm>` | Margin around each page, in millimetres | `0` |
+| `--fit <mode>` | `contain`, `cover`, `stretch` | `contain` |
+| `--background <hex>` | Page colour as a hex code without the `#`, e.g. `f5f5f5` | `ffffff` |
+| `--per-page <n>` | Images per page: `1`, `2`, `4`, `6`, `9` | `1` |
+| `--svg-scale <n>` | Pixels rendered per SVG unit; raise it for finer print | `3` |
+| `--title`, `--author`, `--subject`, `--keywords` | Document details | |
+
+`pixelpress --help` prints the same list.
+
+**Limits.** It takes PNG, JPEG and SVG. Node has no canvas, so what the app does through
+one is not available here: WebP, GIF, BMP, AVIF and TIFF input, rotation, compression, and
+photos that rely on EXIF rotation. Use the web app for those. SVGs are rendered with
+[resvg](https://github.com/yisibl/resvg-js) using the fonts installed on the machine, and
+go into the PDF as images, so their text cannot be selected.
+
+**From a clone.** `npm install` builds the command into `dist-cli/`; `npm link` then puts
+`pixelpress` on your PATH, or run `node dist-cli/pixelpress.js`. After changing `src/cli/`,
+rebuild with `npm run build:cli`.
 
 ---
 

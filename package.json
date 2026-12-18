@@ -6,10 +6,14 @@
   "bin": {
     "pixelpress": "dist-cli/pixelpress.js"
   },
+  "files": [
+    "dist-cli"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:cli": "vite build --config vite.cli.config.ts",
+    "prepare": "npm run build:cli",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",

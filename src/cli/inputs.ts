@@ -13,6 +13,8 @@ const RASTER_TYPES: Record<string, 'image/png' | 'image/jpeg'> = {
 	'.jpe': 'image/jpeg',
 };
 
+export const SUPPORTED_EXTENSIONS: readonly string[] = [...Object.keys(RASTER_TYPES), '.svg'];
+
 /**
  * Read one input file into the item shape the PDF builder takes. Node has no
  * canvas, so only inputs that need no browser decode are supported: PNG and

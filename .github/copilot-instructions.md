@@ -73,6 +73,12 @@ These are real regressions that were shipped and then fixed. Do not reintroduce 
    rejects anything that would need a decode (other formats, EXIF rotation).
    SVGs are rendered to PNG with resvg before they reach the builder.
 
+7. **The command line must behave the same on macOS, Windows and Linux.**
+   Windows shells do not expand wildcards, so `src/cli/expand.ts` does it; do
+   not rely on the shell. Keep documented examples on one line, because line
+   continuation differs between bash, PowerShell and Command Prompt. CI runs
+   the CLI tests on all three systems.
+
 ## Style
 
 - Tabs for indentation, single quotes, semicolons.
