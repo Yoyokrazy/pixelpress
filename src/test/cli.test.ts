@@ -3,11 +3,14 @@ import { link, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/pro
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CliUsageError, parseCliArgs } from '../cli/args';
 import { expandInputs } from '../cli/expand';
 import { loadImageItem } from '../cli/inputs';
 import { runCli } from '../cli/run';
+
+// The first SVG render loads the system fonts, which takes several seconds on a cold Windows runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="#336699"/></svg>';
 
