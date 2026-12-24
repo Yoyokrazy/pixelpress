@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { version } from '../../package.json';
 import { formatBytes } from '../lib/format';
@@ -26,8 +26,10 @@ export async function runCli(argv: readonly string[], output: CliOutput): Promis
 			return 0;
 		}
 
+		const inputs = await expandInputs(command.inputs);
+		await assertOutputIsNotAnInput(command.output, inputs);
 		const items: ImageItem[] = [];
-		for (const input of await expandInputs(command.inputs)) {
+		for (const input of inputs) {
 			items.push(await loadImageItem(input, command.svgScale));
 		}
 		const result = await buildPdfFromImages(items, command.options);
@@ -47,5 +49,33 @@ export async function runCli(argv: readonly string[], output: CliOutput): Promis
 		}
 		output.error(error instanceof Error ? error.message : String(error));
 		return 1;
+	}
+}
+
+/**
+ * Writing the PDF over one of its own inputs would destroy that image. The
+ * output is compared by file identity, not by name, so a symlink, a hard link
+ * or a different spelling of the same path is caught as well.
+ */
+async function assertOutputIsNotAnInput(output: string, inputs: readonly string[]): Promise<void> {
+	const target = await fileIdentity(output);
+	if (!target) {
+		return;
+	}
+	for (const input of inputs) {
+		const source = await fileIdentity(input);
+		if (source && (source.path === target.path || (source.inode !== 0n && source.inode === target.inode && source.device === target.device))) {
+			throw new CliUsageError(`The output "${output}" is one of the input images. Choose a different name for the PDF.`);
+		}
+	}
+}
+
+async function fileIdentity(path: string): Promise<{ path: string; device: bigint; inode: bigint } | undefined> {
+	try {
+		const info = await stat(path, { bigint: true });
+		return { path: await realpath(path), device: info.dev, inode: info.ino };
+	} catch {
+		// A path that does not exist yet cannot be an input.
+		return undefined;
 	}
 }

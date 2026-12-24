@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
@@ -163,5 +163,19 @@ describe('runCli', () => {
 		expect(await runCli(['pdf', first], usage.output)).toBe(2);
 		expect(usage.error.join('\n')).toContain('--help');
 		await expect(stat(out)).rejects.toThrow();
+	});
+
+	it('refuses to write the PDF over one of its inputs, however the output is spelled', async () => {
+		const source = join(dir, 'keep.svg');
+		const alias = join(dir, 'alias.svg');
+		await writeFile(source, SVG);
+		await link(source, alias);
+
+		for (const out of [source, join(dir, 'pages', '..', 'keep.svg'), alias]) {
+			const { error, output } = capture();
+			expect(await runCli(['pdf', source, '-o', out], output)).toBe(2);
+			expect(error.join('\n')).toContain('one of the input images');
+		}
+		expect(await readFile(source, 'utf8')).toBe(SVG);
 	});
 });
