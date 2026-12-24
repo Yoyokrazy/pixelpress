@@ -43,13 +43,13 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^29.1.1",
     "oxlint": "^1.75.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vite": "^8.4.4",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "description": "Convert images to PDF and PDF pages to images, entirely in the browser",
   "license": "MIT",
