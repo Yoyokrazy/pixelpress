@@ -63,6 +63,12 @@ jobs:
       - name: Add SPA fallback
         run: cp dist/index.html dist/404.html
 
+      # Served beside the site so the command line installs from one stable URL.
+      - name: Add command line package
+        run: |
+          npm run build:cli
+          mv "$(npm pack ./dist-cli --pack-destination dist | tail -1 | sed 's#^#dist/#')" dist/pixelpress.tgz
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
