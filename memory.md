@@ -50,6 +50,7 @@ statements: 67, branches: 74, functions: 70, lines: 67
 3. `compressPdf.ts` lines 68-135 — canvas-dependent, skip
 
 ## Round-Robin Task History
+- 2026-12-31: Task 4 checked (no open PRs returned); Task 6 assessed (CI publishes coverage and tests CLI on three OSes; existing in-memory PDF integration fixtures). Monthly summary blocked: open issue results filtered by integrity policy.
 - 2026-08-05: Task 1, Task 3, Task 7
 - 2026-08-06: Task 2, Task 3, Task 7
 - 2026-08-13: Task 3 (metadata edge cases), Task 7
@@ -62,3 +63,8 @@ statements: 67, branches: 74, functions: 70, lines: 67
 
 ## Checked-off items by maintainer
 (none yet)
+
+## Infrastructure notes (2026-12-31)
+- CI runs typecheck, lint, coverage and build; coverage summary is posted on PRs. CLI builds and tests run on Linux, macOS and Windows.
+- `src/test/pdfToolsIntegration.test.ts` creates real in-memory PDFs with distinct page sizes to verify page operations without canvas. No infrastructure change identified that justifies a new dependency or proposal.
+- Open issue contents were filtered by the GitHub integration; do not assume there are no open issues or create a replacement monthly issue without a successful read.
